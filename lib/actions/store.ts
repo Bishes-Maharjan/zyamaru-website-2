@@ -82,9 +82,17 @@ export async function fetchStoreProducts(params: StoreQueryParams = {}): Promise
             skip,
             take: limit,
             include: {
-                product_images: true,
-                categories: true,
+                product_images: {
+                    select: { url: true },
+                },
+                categories: {
+                    select: { name: true },
+                },
                 inventory: {
+                    select: {
+                        quantityAvailable: true,
+                        estimatedSellingPricePerPiece: true,
+                    },
                     orderBy: { dateAdded: 'desc' },
                 },
             },

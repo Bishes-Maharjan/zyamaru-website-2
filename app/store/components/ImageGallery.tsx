@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { getOptimizedCloudinaryUrl } from '@/lib/cloudinary-url';
 
 interface ImageGalleryProps {
   images: string[];
@@ -28,7 +29,7 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
       {/* Main Image Banner */}
       <div className="gallery-main-image">
         <Image
-          src={images[activeIndex]}
+          src={getOptimizedCloudinaryUrl(images[activeIndex], { width: 1000 }) || images[activeIndex]}
           alt={`${productName} - Image ${activeIndex + 1}`}
           fill
           priority
@@ -79,7 +80,7 @@ export default function ImageGallery({ images, productName }: ImageGalleryProps)
               aria-label={`View image ${idx + 1}`}
             >
               <Image
-                src={img}
+                src={getOptimizedCloudinaryUrl(img, { width: 150 }) || img}
                 alt={`${productName} thumbnail ${idx + 1}`}
                 fill
                 sizes="80px"

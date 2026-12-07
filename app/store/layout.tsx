@@ -25,5 +25,11 @@ export const metadata = {
 };
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />
+      <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+      {children}
+    </>
+  );
 }

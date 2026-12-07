@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { getOptimizedCloudinaryUrl } from '@/lib/cloudinary-url';
 
 interface ProductCardProps {
   id: number;
@@ -23,6 +24,7 @@ export default function ProductCard({
   priority = false,
 }: ProductCardProps) {
   const isOutOfStock = availableQuantity !== undefined && availableQuantity <= 0;
+  const optimizedImage = getOptimizedCloudinaryUrl(image, { width: 600 });
 
   // Format price — show "Contact for price" when price is 0 or missing
   const formattedPrice = price > 0
@@ -36,9 +38,9 @@ export default function ProductCard({
   return (
     <Link href={`/store/product/${id}`} className={`product-card ${isOutOfStock ? 'out-of-stock' : ''}`}>
       <div className="product-card-image-wrapper">
-        {image ? (
+        {optimizedImage ? (
           <Image
-            src={image}
+            src={optimizedImage}
             alt={productName}
             fill
             priority={priority}

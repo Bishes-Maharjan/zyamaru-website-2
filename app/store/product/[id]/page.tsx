@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/erp-db';
+import { getOptimizedCloudinaryUrl } from '@/lib/cloudinary-url';
 import ImageGallery from '../../components/ImageGallery';
 import ProductCard from '../../components/ProductCard';
 import type { Metadata } from 'next';
@@ -25,13 +26,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const fullName = `${product.productName}${product.modelName ? ` ${product.modelName}` : ''}`;
 
+  const ogImage = product.product_images[0]?.url
+    ? getOptimizedCloudinaryUrl(product.product_images[0].url, { width: 1200 })
+    : null;
+
   return {
     title: fullName,
     description: `Buy ${fullName} — ${product.categories?.name || 'Equipment'} at ZYAMARU Store Nepal. Contact us on WhatsApp.`,
     openGraph: {
       title: fullName,
       description: `${product.categories?.name || 'Equipment'} available at ZYAMARU Store Nepal.`,
-      images: product.product_images[0]?.url ? [product.product_images[0].url] : [],
+      images: ogImage ? [ogImage] : [],
     },
   };
 }
@@ -40,9 +45,17 @@ async function getProduct(id: number) {
   const product = await prisma.products.findUnique({
     where: { id },
     include: {
-      product_images: true,
-      categories: true,
+      product_images: {
+        select: { url: true },
+      },
+      categories: {
+        select: { name: true },
+      },
       inventory: {
+        select: {
+          quantityAvailable: true,
+          estimatedSellingPricePerPiece: true,
+        },
         orderBy: { dateAdded: 'desc' },
       },
     },
@@ -86,13 +99,13 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
 
   const formattedPrice = product.price > 0
     ? new Intl.NumberFormat('en-NP', {
-        style: 'currency',
-        currency: 'NPR',
-        maximumFractionDigits: 0,
-      }).format(product.price)
+      style: 'currency',
+      currency: 'NPR',
+      maximumFractionDigits: 0,
+    }).format(product.price)
     : null;
 
-  const phoneNumber = '9866298141';
+  const phoneNumber = '9767242664';
   const fullName = `${product.productName}${product.modelName ? ` (${product.modelName})` : ''}`;
   const message = `Hello, I'm interested in purchasing the ${fullName} from the Zyamaru store.`;
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
@@ -105,9 +118,17 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
     },
     take: 4,
     include: {
-      product_images: true,
-      categories: true,
+      product_images: {
+        select: { url: true },
+      },
+      categories: {
+        select: { name: true },
+      },
       inventory: {
+        select: {
+          quantityAvailable: true,
+          estimatedSellingPricePerPiece: true,
+        },
         orderBy: { dateAdded: 'desc' },
       },
     },
@@ -121,9 +142,17 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
       },
       take: 4,
       include: {
-        product_images: true,
-        categories: true,
+        product_images: {
+          select: { url: true },
+        },
+        categories: {
+          select: { name: true },
+        },
         inventory: {
+          select: {
+            quantityAvailable: true,
+            estimatedSellingPricePerPiece: true,
+          },
           orderBy: { dateAdded: 'desc' },
         },
       },
