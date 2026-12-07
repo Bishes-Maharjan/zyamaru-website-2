@@ -1,6 +1,7 @@
 'use server';
 
 import { Resend } from "resend";
+import { verifyTurnstileAndHoneypot } from "../turnstile";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -35,10 +36,17 @@ export type ContactFormData = {
   temporaryAddress: string;
   gender: string;
   educationLevel: string;
+  turnstileToken?: string;
+  website?: string;
 };
 
 export async function submitContactForm(data: ContactFormData): Promise<{ success: boolean; error?: string }> {
-  const { name, email, phoneNumber, selectedCourse, dob, permanentAddress, temporaryAddress, gender, educationLevel } = data;
+  const { name, email, phoneNumber, selectedCourse, dob, permanentAddress, temporaryAddress, gender, educationLevel, turnstileToken, website } = data;
+
+  const botCheck = await verifyTurnstileAndHoneypot({ token: turnstileToken, honeypot: website });
+  if (!botCheck.ok) {
+    return { success: false, error: botCheck.error || "Verification failed" };
+  }
 
   if (!name || !email || !phoneNumber || !selectedCourse || !dob || !permanentAddress || !temporaryAddress || !gender || !educationLevel) {
     return { success: false, error: 'All fields are required' };

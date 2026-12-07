@@ -2,6 +2,7 @@
 
 import { Resend } from "resend";
 import { OPEN_POSITIONS } from "../../app/career/position";
+import { verifyTurnstileAndHoneypot } from "../turnstile";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -36,11 +37,18 @@ export type CareerFormData = {
     description: string;
     cvBase64: string;
     cvFileName: string;
+    turnstileToken?: string;
+    website?: string;
 };
 
 export async function submitCareerApplication(data: CareerFormData): Promise<{ success: boolean; error?: string }> {
     try {
-        const { name, email, phone, positionId, portfolioUrl, description, cvBase64, cvFileName } = data;
+        const { name, email, phone, positionId, portfolioUrl, description, cvBase64, cvFileName, turnstileToken, website } = data;
+
+        const botCheck = await verifyTurnstileAndHoneypot({ token: turnstileToken, honeypot: website });
+        if (!botCheck.ok) {
+            return { success: false, error: botCheck.error || "Verification failed." };
+        }
 
         // Verify vital parameters (cvBase64 is required here since it's an application submission)
         if (!name || !email || !phone || !positionId || !description || !cvBase64) {

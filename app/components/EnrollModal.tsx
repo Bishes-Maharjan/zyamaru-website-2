@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { courses } from '../data/courses';
 import { useLenis } from './SmoothScroll';
 import { submitContactForm } from '@/lib/actions/contact';
+import TurnstileWidget from './TurnstileWidget';
 
 // ── Validation rules ──────────────────────────────────────────────
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -119,6 +120,9 @@ export default function EnrollModal() {
   };
 
   const [formData, setFormData] = useState<FormData>(emptyForm);
+  const [website, setWebsite] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState(false);
 
@@ -151,7 +155,7 @@ export default function EnrollModal() {
 
   const mutation = useMutation({
     mutationFn: async (data: FormData) => {
-      const result = await submitContactForm(data);
+      const result = await submitContactForm({ ...data, turnstileToken, website });
       if (!result.success) throw new Error(result.error || 'Failed to submit');
       return result;
     },
@@ -160,6 +164,9 @@ export default function EnrollModal() {
         closeEnrollModal();
         toast.success('Application sent successfully!');
         setFormData(emptyForm);
+        setWebsite('');
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
         setErrors({});
         setTouched(false);
       }, 1000);
@@ -168,8 +175,11 @@ export default function EnrollModal() {
       console.log(error)
       setTimeout(() => {
         closeEnrollModal();
-        toast.error('Failed to send application. Please try again.');
+        toast.error(error instanceof Error ? error.message : 'Failed to send application. Please try again.');
         setFormData(emptyForm);
+        setWebsite('');
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
         setErrors({});
         setTouched(false);
       }, 1000);
@@ -185,6 +195,10 @@ export default function EnrollModal() {
       // Scroll modal to top so user sees errors
       const modal = document.getElementById('enroll-modal-body');
       modal?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      toast.error('Please complete the security check.');
       return;
     }
     mutation.mutate(formData);
@@ -418,6 +432,20 @@ export default function EnrollModal() {
                     ))}
                   </select>
                 </Field>
+
+                {/* Honeypot field (hidden from real users) */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', opacity: 0 }}
+                />
+
+                <TurnstileWidget resetKey={turnstileResetKey} onToken={setTurnstileToken} />
 
                 {/* Submit */}
                 <button

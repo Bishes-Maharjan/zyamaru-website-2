@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { OPEN_POSITIONS } from './position';
 import toast from 'react-hot-toast';
 import { submitCareerApplication } from '@/lib/actions/career';
+import TurnstileWidget from '../components/TurnstileWidget';
 
 // ── Validation ───────────────────────────────────────────────────
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -229,6 +230,9 @@ export default function CareerPage() {
         reader.readAsDataURL(file);
     };
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [website, setWebsite] = useState('');
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
     const handleApplyClick = (id: string) => {
         setFormData((prev) => ({ ...prev, positionId: id }));
@@ -246,18 +250,28 @@ export default function CareerPage() {
             return;
         }
 
+        if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+            toast.error('Please complete the security check.');
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {
-            const result = await submitCareerApplication(formData);
+            const result = await submitCareerApplication({ ...formData, turnstileToken, website });
 
             if (result.success) {
                 // Reset immediately, then toast appears at top
                 setFormData(emptyForm);
+                setWebsite('');
+                setTurnstileToken('');
+                setTurnstileResetKey((k) => k + 1);
                 setErrors({});
                 setTouched(false);
                 toast.success('Application sent! We\'ll get back to you within 7 working days.', { duration: 5000 });
             } else {
+                setTurnstileToken('');
+                setTurnstileResetKey((k) => k + 1);
                 toast.error(result.error || 'Submission failed. Please try again.');
             }
         } catch {
@@ -472,6 +486,20 @@ export default function CareerPage() {
                                 />
                                 {errors.cvBase64 && <span style={{ fontSize: '0.75rem', color: '#e05252', marginTop: '0.25rem', display: 'block' }}>⚠ {errors.cvBase64}</span>}
                             </div>
+
+                            {/* Honeypot field (hidden from real users) */}
+                            <input
+                                type="text"
+                                name="website"
+                                value={website}
+                                onChange={(e) => setWebsite(e.target.value)}
+                                tabIndex={-1}
+                                autoComplete="off"
+                                aria-hidden="true"
+                                style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', opacity: 0 }}
+                            />
+
+                            <TurnstileWidget resetKey={turnstileResetKey} onToken={setTurnstileToken} />
 
                             <button type="submit" className="btn-primary" disabled={isSubmitting} style={{ alignSelf: 'flex-start', opacity: isSubmitting ? 0.7 : 1 }}>
                                 <span>{isSubmitting ? 'Sending…' : 'Submit Application'}</span>
